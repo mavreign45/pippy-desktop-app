@@ -1,4 +1,28 @@
+# Python
 __pycache__/
 *.py[cod]
+.venv/
+venv/
+
+# Logs and crash dumps
 *.log
+core
+core.*
+
+# Qt / QML build artefacts
+*.qmlc
+*.jsc
+.qmlcache/
+*.qmlproject.user
+
+# Packaged builds
+*.tar.gz
+*.zip
+
+# Editors and OS files
 .DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/
