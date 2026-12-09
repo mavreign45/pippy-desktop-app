@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+
+  <group name="Companion">
+    <!-- 0-100. Pip gets happier the more you play with it. -->
+    <entry name="affection" type="Int">
+      <default>55</default>
+    </entry>
+    <entry name="petCount" type="Int">
+      <default>0</default>
+    </entry>
+    <!-- Epoch seconds; 0 means "reset on load". -->
+    <entry name="lastInteraction" type="Int">
+      <default>0</default>
+    </entry>
+    <entry name="sleepyAfterMinutes" type="Int">
+      <default>5</default>
+    </entry>
+    <entry name="sleepAfterMinutes" type="Int">
+      <default>10</default>
+    </entry>
+    <entry name="playSounds" type="Bool">
+      <default>true</default>
+    </entry>
+  </group>
+
+  <group name="Voice">
+    <entry name="voiceEnabled" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="trackMouse" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="backendUrl" type="String">
+      <default>ws://127.0.0.1:8787/ws</default>
+    </entry>
+  </group>
+
+  <group name="Appearance">
+    <entry name="bodyColor" type="String">
+      <default>#050506</default>
+    </entry>
+    <entry name="faceColor" type="String">
+      <default>#f8f6ef</default>
+    </entry>
+    <entry name="accentColor" type="String">
+      <default>#f8f6ef</default>
+    </entry>
+    <entry name="screenColor" type="String">
+      <default>#000000</default>
+    </entry>
+  </group>
+</kcfg>

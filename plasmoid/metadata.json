@@ -1,0 +1,19 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Mavreign"
+      }
+    ],
+    "Category": "Utilities",
+    "Description": "Pip is a tiny round desktop companion. Pet it, talk to it, and it will react.",
+    "Icon": "face-smile",
+    "Id": "org.mavreign.pip",
+    "License": "MIT",
+    "Name": "Pip",
+    "Version": "0.3.0",
+    "Website": "https://github.com/mavreign/pip"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}
