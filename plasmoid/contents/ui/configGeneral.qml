@@ -68,7 +68,7 @@ KCM.SimpleKCM {
         PlasmaComponents.Switch {
             id: voiceSwitch
             Kirigami.FormData.label: i18n("Voice:")
-            text: i18n("Hold Pip to talk")
+            text: i18n("Double-click to talk")
         }
 
         PlasmaComponents.Switch {
@@ -87,7 +87,7 @@ KCM.SimpleKCM {
             Layout.maximumWidth: Kirigami.Units.gridUnit * 22
             opacity: 0.7
             wrapMode: Text.WordWrap
-            text: i18n("Pip listens only while you hold it. Audio is transcribed locally; only the text is sent to the brain.")
+            text: i18n("Pippy listens while you chat and stops by itself about a second after you stop speaking. Audio is transcribed locally; only the text is sent to the brain.")
         }
 
         PlasmaComponents.Label {

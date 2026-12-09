@@ -7,13 +7,13 @@
       }
     ],
     "Category": "Utilities",
-    "Description": "Pippy is a tiny 3D clay-ball desktop companion with a cowboy hat. It follows your cursor, plays 15 moves and likes being petted.",
+    "Description": "Pip is a tiny round desktop companion. Pet it, talk to it, and it will react.",
     "Icon": "face-smile",
     "Id": "org.mavreign.pip",
     "License": "MIT",
-    "Name": "Pippy",
-    "Version": "0.4.0",
-    "Website": "https://github.com/mavreign45/pippy-desktop-app"
+    "Name": "Pip",
+    "Version": "0.3.0",
+    "Website": "https://github.com/mavreign/pip"
   },
   "X-Plasma-API-Minimum-Version": "6.0"
 }
