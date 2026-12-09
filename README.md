@@ -16,6 +16,7 @@ step and no C++.
   trigger matching moves, and idle time plays one at random now and then.
 - Click to pet. Petting gets happier, then excited, when you pet quickly.
 - Ignore it and it gets sleepy, then falls asleep. Poke it and it wakes up.
+- A brown cowboy hat that sits on the head and turns with it.
 - A speech bubble beside the ball, on the side it faces.
 - The panel icon plays the same moves.
 - Affection, pet count and last interaction are saved in the widget settings.

@@ -512,7 +512,7 @@ PlasmoidItem {
 
             Face {
                 id: faceItem
-                width: Math.min(stage.width, stage.height) * (root.bubbleVisible ? 0.52 : 0.84)
+                width: Math.min(stage.width, stage.height) * (root.bubbleVisible ? 0.52 : 0.74)
                 height: width
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter

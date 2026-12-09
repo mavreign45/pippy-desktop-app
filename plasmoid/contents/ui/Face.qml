@@ -140,6 +140,62 @@ Item {
         return { x: 50 + ballRadius * px, y: 50 - ballRadius * py, z: pz };
     }
 
+    // Cowboy hat on the head. Its normal points up and a little toward the
+    // viewer, so the brim sits above the eyes and the crown rises from the top.
+    readonly property real hatTilt: -18 * Math.PI / 180
+    readonly property var hatNormal: [0, Math.cos(hatTilt), Math.sin(hatTilt)]
+    readonly property var hatAxisX: [1, 0, 0]
+    readonly property var hatAxisY: [0, Math.sin(hatTilt), -Math.cos(hatTilt)]
+    readonly property var hatLight: [-0.45, 0.55, 0.7]
+
+    // Unit direction at angle `theta` around the hat axis, `angle` away from the
+    // hat's top.
+    function hatDirection(theta, angle) {
+        const c = Math.cos(theta);
+        const s = Math.sin(theta);
+        const ca = Math.cos(angle);
+        const sa = Math.sin(angle);
+        return [
+            ca * hatNormal[0] + sa * (c * hatAxisX[0] + s * hatAxisY[0]),
+            ca * hatNormal[1] + sa * (c * hatAxisX[1] + s * hatAxisY[1]),
+            ca * hatNormal[2] + sa * (c * hatAxisX[2] + s * hatAxisY[2])
+        ];
+    }
+
+    // Screen position (face units) and depth of a ball-space direction at radius r.
+    function hatProject(dir, r) {
+        const m = orientation;
+        const sx = dir[0] * r;
+        const sy = dir[1] * r;
+        const sz = dir[2] * r;
+        return {
+            x: 50 + m[0] * sx + m[1] * sy + m[2] * sz,
+            y: 50 - (m[3] * sx + m[4] * sy + m[5] * sz),
+            z: m[6] * sx + m[7] * sy + m[8] * sz
+        };
+    }
+
+    readonly property var hatDark: [38, 22, 10]
+    readonly property var hatMid: [126, 84, 48]
+
+    function hatColor(shade) {
+        const t = Math.max(0, Math.min(1, shade));
+        const r = Math.round(hatDark[0] + (hatMid[0] - hatDark[0]) * t);
+        const g = Math.round(hatDark[1] + (hatMid[1] - hatDark[1]) * t);
+        const b = Math.round(hatDark[2] + (hatMid[2] - hatDark[2]) * t);
+        return "rgb(" + r + "," + g + "," + b + ")";
+    }
+
+    // Rotates a ball-space vector by the current orientation.
+    function rotateVec(v) {
+        const m = orientation;
+        return [
+            m[0] * v[0] + m[1] * v[1] + m[2] * v[2],
+            m[3] * v[0] + m[4] * v[1] + m[5] * v[2],
+            m[6] * v[0] + m[7] * v[1] + m[8] * v[2]
+        ];
+    }
+
     // The whole ball squashes and travels; the features move with it.
     transform: [
         Scale {
@@ -602,6 +658,8 @@ Item {
             ctx.fillStyle = face.faceColor;
             ctx.strokeStyle = face.faceColor;
 
+            drawHat(ctx);
+
             const thought = Math.max(face.thinkingMouthAmount, face.thoughtAmount);
             if (thought > 0.01) {
                 const dots = [[86, 14, 1.3], [92, 8, 1.8]];
@@ -654,6 +712,94 @@ Item {
             ctx.beginPath();
             ctx.arc(x, y, r, 0, Math.PI * 2);
             ctx.fill();
+        }
+
+        function visibility(z) {
+            return Math.max(0, Math.min(1, (z - 0.12) / 0.3));
+        }
+
+        function fillPolygon(ctx, points, fill) {
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) {
+                ctx.lineTo(points[i].x, points[i].y);
+            }
+            ctx.closePath();
+            ctx.fillStyle = fill;
+            ctx.fill();
+            ctx.strokeStyle = fill;
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+        }
+
+        // Builds the hat as shaded quads with their depth. Each quad is lit by
+        // its normal in ball space rotated with the ball.
+        function hatQuads() {
+            const alpha = 42 * Math.PI / 180;
+            const beta = 24 * Math.PI / 180;
+            const segs = 40;
+            const quads = [];
+            const lightLen = Math.sqrt(hatLight[0] * hatLight[0] + hatLight[1] * hatLight[1] + hatLight[2] * hatLight[2]);
+
+            const shadeFor = (dir) => {
+                const n = face.rotateVec(dir);
+                const d = (n[0] * hatLight[0] + n[1] * hatLight[1] + n[2] * hatLight[2]) / lightLen;
+                return 0.3 + 0.6 * Math.max(0, d);
+            };
+            const brimPoint = (t, outer) => {
+                const lift = outer ? 1.5 + 4 * Math.cos(t) * Math.cos(t) : 2;
+                return face.hatProject(face.hatDirection(t, outer ? alpha : beta), face.ballRadius + lift);
+            };
+            const crownPoint = (t, k, rings) => {
+                const u = k / rings;
+                const ang = beta * (1 - 0.22 * u);
+                return face.hatProject(face.hatDirection(t, ang), face.ballRadius + 2 + 13 * u);
+            };
+
+            for (let i = 0; i < segs; i++) {
+                const t0 = i / segs * Math.PI * 2;
+                const t1 = (i + 1) / segs * Math.PI * 2;
+                const tm = (t0 + t1) / 2;
+                const pts = [brimPoint(t0, true), brimPoint(t1, true), brimPoint(t1, false), brimPoint(t0, false)];
+                quads.push({ pts: pts, z: (pts[0].z + pts[1].z + pts[2].z + pts[3].z) / 4,
+                             shade: shadeFor(face.hatDirection(tm, (alpha + beta) / 2)), brim: true });
+            }
+
+            const rings = 6;
+            for (let k = 0; k < rings; k++) {
+                for (let i = 0; i < segs; i++) {
+                    const t0 = i / segs * Math.PI * 2;
+                    const t1 = (i + 1) / segs * Math.PI * 2;
+                    const tm = (t0 + t1) / 2;
+                    const pts = [crownPoint(t0, k, rings), crownPoint(t1, k, rings),
+                                 crownPoint(t1, k + 1, rings), crownPoint(t0, k + 1, rings)];
+                    const ang = beta * (1 - 0.22 * (k + 0.5) / rings);
+                    quads.push({ pts: pts, z: (pts[0].z + pts[1].z + pts[2].z + pts[3].z) / 4,
+                                 shade: shadeFor(face.hatDirection(tm, ang)), brim: false, band: k === 2 });
+                }
+            }
+
+            const top = [];
+            for (let i = 0; i < segs; i++) {
+                top.push(crownPoint(i / segs * Math.PI * 2, rings, rings));
+            }
+            quads.push({ pts: top, z: top.reduce((sum, p) => sum + p.z, 0) / top.length,
+                         shade: shadeFor(face.hatNormal), brim: false });
+            return quads;
+        }
+
+        // Draws the whole hat, back to front, over the ball. The hat sits above
+        // the head, so its far side only shows where it is not hidden by
+        // the rest of the hat.
+        function drawHat(ctx) {
+            const quads = hatQuads();
+            quads.sort((a, b) => a.z - b.z);
+            ctx.save();
+            ctx.lineJoin = "round";
+            for (const q of quads) {
+                fillPolygon(ctx, q.pts, face.hatColor(q.band ? 0.22 + 0.3 * q.shade : q.shade));
+            }
+            ctx.restore();
         }
     }
 
