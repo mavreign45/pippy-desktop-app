@@ -3,6 +3,18 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+.uv/
+
+# Backend runtime data (downloaded models and conversation state)
+backend/models/
+backend/state/
+backend/.cache/
+
+# Local editor/agent configuration
+.opencode/
+
+# Reference media
+robot(1).mp4
 
 # Logs and crash dumps
 *.log

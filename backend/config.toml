@@ -1,0 +1,113 @@
+# Pip backend configuration. Paths are relative to this file.
+
+[server]
+host = "127.0.0.1"
+port = 8787
+
+[audio]
+# Empty uses the system default source. Set a parec source name to pin a mic.
+input_device = ""
+# High-pass cutoff for microphone rumble. 0 disables the filter.
+highpass_hz = 150
+
+[cursor]
+enabled = true
+interval_ms = 50
+
+[stt]
+model = "base.en"
+device = "cpu"
+compute_type = "int8"
+language = "en"
+beam_size = 1
+vad_filter = true
+download_root = "models/whisper"
+# Absolute floor for speech underneath the Silero VAD. This only stops faint
+# hiss from counting; raise it if Pip reacts to steady room noise.
+min_rms = 30
+
+[brain]
+# "gemini" uses the Google Gemini API, "opencode" uses the local agent,
+# and "echo" just repeats what you said.
+mode = "gemini"
+
+[brain.gemini]
+# 3.5 Flash-Lite is fast and plenty for short spoken replies.
+model = "gemini-3.5-flash-lite"
+# Tried in order if the model above is busy or unavailable.
+fallback_models = ["gemini-2.5-flash", "gemini-3.5-flash"]
+# The key is read from GEMINI_API_KEY, then GOOGLE_API_KEY, then this file.
+# Default: $XDG_CONFIG_HOME/pip/gemini.key (usually ~/.config/pip/gemini.key)
+# api_key_file = "/absolute/path/to/gemini.key"
+# "low" keeps voice replies snappy; "medium" and "high" think longer.
+thinking_level = "low"
+max_output_tokens = 1024
+timeout_seconds = 30
+history_turns = 12
+state_file = "state/gemini.json"
+
+[brain.opencode]
+agent = "pip"
+model = "opencode-go/glm-5.3-flash"
+workdir = ".."
+timeout_seconds = 75
+state_file = "state/session.json"
+
+[tts]
+enabled = true
+# "kokoro" is local, free, and the most natural of the offline voices.
+# "piper" is local, lighter, and faster; it is also the first fallback.
+# "elevenlabs" is cloud, needs a key, and bills per character.
+# "espeak" is the robotic last resort.
+engine = "kokoro"
+# Piper voice, used when engine = "piper" or when Kokoro cannot load.
+voice = "en_US-amy-medium"
+voice_dir = "models/piper"
+length_scale = 1.0
+volume = 0.9
+# Leave empty to use the piper binary in this backend's virtualenv.
+piper_binary = ""
+
+[tts.kokoro]
+# The model and voices are downloaded on first use (~140 MB total).
+# American female voices: af_heart, af_bella, af_nicole, af_sarah, af_sky.
+# British female voices: bf_emma, bf_alice, bf_isabella, bf_lily.
+voice = "af_heart"
+# Kokoro language code; "en-us" or "en-gb" keep the accent consistent.
+lang = "en-us"
+# 0.5-2.0. Slightly below 1.0 sounds softer; above 1.0 is perkier.
+speed = 1.0
+model_dir = "models/kokoro"
+# INT8 is the smallest model and usually the fastest on CPU. The fp16 model
+# is also available: kokoro-v1.0.fp16.onnx (163 MB).
+model_url = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.int8.onnx"
+voices_url = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin"
+timeout_seconds = 600
+
+[tts.elevenlabs]
+# The key is read from ELEVENLABS_API_KEY, then this file. `./run.sh --voices`
+# lists the voice IDs on your account.
+# api_key_file = "~/.config/pip/elevenlabs.key"
+# Copy a voice ID from the ElevenLabs UI. An empty ID falls back to Piper.
+voice_id = ""
+# "eleven_flash_v2_5" is fast and half price. "eleven_v4_turbo" is newer and
+# more expressive; "eleven_v4" is the most expressive but slower.
+model = "eleven_flash_v2_5"
+# PCM streams straight to the speakers, so lower latency than MP3.
+# 44.1 kHz PCM needs a Pro plan; 24 kHz is fine for speech.
+output_format = "pcm_24000"
+# Lower stability is more playful and varied. 0.3-0.5 suits Pip.
+stability = 0.4
+similarity_boost = 0.75
+# A little style makes the delivery less flat, at a small latency cost.
+style = 0.25
+# 0.7-1.2. Supported by Flash v2.5 and Multilingual v2, not Eleven v4.
+speed = 1.0
+speaker_boost = false
+timeout_seconds = 30
+
+[tools]
+# Allow Pip to open sites, change the volume, control media, take
+# screenshots, set timers, and read the clock. Every action is local.
+enabled = true
+screenshot_dir = "~/Pictures/Screenshots"

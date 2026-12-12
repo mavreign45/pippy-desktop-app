@@ -11,6 +11,7 @@ KCM.SimpleKCM {
     property alias cfg_playSounds: soundsSwitch.checked
     property alias cfg_voiceEnabled: voiceSwitch.checked
     property alias cfg_trackMouse: trackMouseSwitch.checked
+    property alias cfg_conversationMode: conversationSwitch.checked
     property alias cfg_backendUrl: backendField.text
     property alias cfg_bodyColor: bodyColorField.text
     property alias cfg_faceColor: faceColorField.text
@@ -68,13 +69,19 @@ KCM.SimpleKCM {
         PlasmaComponents.Switch {
             id: voiceSwitch
             Kirigami.FormData.label: i18n("Voice:")
-            text: i18n("Double-click to talk")
+            text: i18n("Double-click to talk; Pip answers when you pause")
         }
 
         PlasmaComponents.Switch {
             id: trackMouseSwitch
             Kirigami.FormData.label: i18n("Eyes:")
             text: i18n("Follow the global cursor")
+        }
+
+        PlasmaComponents.Switch {
+            id: conversationSwitch
+            Kirigami.FormData.label: i18n("Conversation:")
+            text: i18n("Keep listening after Pip replies")
         }
 
         PlasmaComponents.TextField {
@@ -87,7 +94,7 @@ KCM.SimpleKCM {
             Layout.maximumWidth: Kirigami.Units.gridUnit * 22
             opacity: 0.7
             wrapMode: Text.WordWrap
-            text: i18n("Pippy listens while you chat and stops by itself about a second after you stop speaking. Audio is transcribed locally; only the text is sent to the brain.")
+            text: i18n("Pip listens while you chat and stops by itself about a second after you stop speaking. Audio is transcribed locally; only the text is sent to the brain.")
         }
 
         PlasmaComponents.Label {

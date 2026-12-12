@@ -35,6 +35,9 @@
     <entry name="trackMouse" type="Bool">
       <default>true</default>
     </entry>
+    <entry name="conversationMode" type="Bool">
+      <default>true</default>
+    </entry>
     <entry name="backendUrl" type="String">
       <default>ws://127.0.0.1:8787/ws</default>
     </entry>

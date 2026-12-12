@@ -14,7 +14,7 @@ PlasmoidItem {
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: Plasmoid.formFactor === PlasmaCore.Types.Planar ? fullRepresentation : null
     toolTipMainText: "Pip"
-    toolTipSubText: "Click to pet • double-click to talk • press and hold, then drag to move"
+    toolTipSubText: "Click to pet • double-click to talk, then just pause • keep chatting after replies • drag to move"
 
     Layout.minimumWidth: Kirigami.Units.gridUnit * 7
     Layout.minimumHeight: Kirigami.Units.gridUnit * 7
@@ -33,6 +33,8 @@ PlasmoidItem {
     property bool talking: false
     property bool connected: false
     property bool cursorTracked: false
+    property bool followUpPending: false
+    readonly property bool globalGaze: cursorTracked && Plasmoid.configuration.trackMouse
     property int cursorX: 0
     property int cursorY: 0
 
@@ -221,7 +223,10 @@ PlasmoidItem {
     // ---------------------------------------------------------------------
     // Push to talk
     // ---------------------------------------------------------------------
-    function startListening() {
+    function startListening(followUp = false) {
+        if (followUp && !Plasmoid.configuration.conversationMode) {
+            return false;
+        }
         if (!Plasmoid.configuration.voiceEnabled) {
             showBubble("my voice is switched off...");
             return false;
@@ -231,11 +236,19 @@ PlasmoidItem {
             return false;
         }
 
+        followUpTimer.stop();
+        followUpPending = false;
         listening = true;
         thinking = false;
         talking = false;
-        playSound("listen");
-        socket.sendTextMessage(JSON.stringify({ type: "talk", action: "start" }));
+        if (!followUp) {
+            playSound("listen");
+        }
+        socket.sendTextMessage(JSON.stringify({
+            type: "talk",
+            action: "start",
+            followUp: followUp === true
+        }));
         listenTimeout.restart();
         return true;
     }
@@ -247,14 +260,20 @@ PlasmoidItem {
         listening = false;
         thinking = true;
         listenTimeout.stop();
+        followUpTimer.stop();
+        followUpPending = false;
         socket.sendTextMessage(JSON.stringify({ type: "talk", action: "stop" }));
     }
 
-    // A single tap pets Pip. A second tap within the window toggles talking, so
-    // press-and-hold stays free for Plasma's own edit mode.
+    // A single tap pets Pip. A second tap within the window starts listening,
+    // so press-and-hold stays free for Plasma's own edit mode. Once listening,
+    // the backend hears the pause after your sentence and replies on its own;
+    // tapping again is only an optional "send now" shortcut.
     property double lastTapAt: 0
 
     function handleTap() {
+        followUpTimer.stop();
+        followUpPending = false;
         touch();
         if (sleeping) {
             wake();
@@ -295,6 +314,22 @@ PlasmoidItem {
         }
     }
 
+    // Conversation mode: after a reply, lean back in for a follow-up instead
+    // of making you double-click again. Any click cancels it.
+    Timer {
+        id: followUpTimer
+        interval: 500
+        onTriggered: {
+            if (!Plasmoid.configuration.conversationMode
+                    || !Plasmoid.configuration.voiceEnabled
+                    || !root.connected
+                    || root.listening || root.thinking || root.talking) {
+                return;
+            }
+            root.startListening(true);
+        }
+    }
+
     // ---------------------------------------------------------------------
     // Backend socket
     // ---------------------------------------------------------------------
@@ -312,6 +347,8 @@ PlasmoidItem {
             } else if (socket.status === WebSocket.Error || socket.status === WebSocket.Closed) {
                 root.connected = false;
                 root.cursorTracked = false;
+                followUpTimer.stop();
+                root.followUpPending = false;
                 if (Plasmoid.configuration.voiceEnabled || Plasmoid.configuration.trackMouse) {
                     reconnectTimer.interval = root.reconnectDelay;
                     reconnectTimer.restart();
@@ -373,10 +410,17 @@ PlasmoidItem {
                 listening = false;
                 thinking = false;
                 talking = false;
+                if (followUpPending && Plasmoid.configuration.conversationMode) {
+                    followUpPending = false;
+                    followUpTimer.restart();
+                } else {
+                    followUpPending = false;
+                }
             }
             break;
         case "reply": {
             thinking = false;
+            followUpPending = true;
             const valid = ["neutral", "happy", "enjoying", "excited", "surprised", "sleepy", "sleeping", "sad", "love", "dizzy"];
             baseEmotion = (message.emotion && valid.indexOf(message.emotion) >= 0) ? message.emotion : "happy";
             if (message.text) {
@@ -396,6 +440,8 @@ PlasmoidItem {
             listening = false;
             thinking = false;
             talking = false;
+            followUpTimer.stop();
+            followUpPending = false;
             showBubble(message.message || "my brain hiccuped...");
             playSound("error");
             break;
@@ -520,7 +566,7 @@ PlasmoidItem {
                 listening: root.listening
                 thinking: root.thinking
                 talking: root.talking
-                gazeLocked: root.cursorTracked
+                gazeLocked: root.globalGaze
                 bodyColor: Plasmoid.configuration.bodyColor
                 faceColor: Plasmoid.configuration.faceColor
                 accentColor: Plasmoid.configuration.accentColor
@@ -537,13 +583,13 @@ PlasmoidItem {
                     onEntered: faceItem.hovered = true
                     onExited: {
                         faceItem.hovered = false;
-                        if (!root.cursorTracked) {
+                        if (!root.globalGaze) {
                             faceItem.gazeX = 0;
                             faceItem.gazeY = 0;
                         }
                     }
                     onPositionChanged: function(mouse) {
-                        if (root.cursorTracked) {
+                        if (root.globalGaze) {
                             return;
                         }
                         const nx = (mouse.x / width) * 2 - 1;
@@ -585,7 +631,7 @@ PlasmoidItem {
         }
 
         function updateCursorGaze() {
-            if (!root.cursorTracked) {
+            if (!root.globalGaze) {
                 return;
             }
 
@@ -602,7 +648,7 @@ PlasmoidItem {
             id: cursorGazeTimer
             interval: 33
             repeat: true
-            running: root.cursorTracked
+            running: root.globalGaze
             onTriggered: stage.updateCursorGaze()
             onRunningChanged: {
                 if (!running) {
